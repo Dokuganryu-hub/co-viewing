@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 function ShowYouTubePlayer({ videoId }) {
     const [isPlayerReady, setPlayerReady] = useState(false);
     const [isPlaying, setPlaying] = useState(false);
+    const [currentTime, setCurrentTime] = useState(0);
     const iframeRef = useRef(null);
     const ytPlayerRef = useRef(null);
 
@@ -28,12 +29,24 @@ function ShowYouTubePlayer({ videoId }) {
         }
     }, [videoId]);
 
+    useEffect(() => {
+        if (!isPlayerReady) return;
+        const interval = setInterval(() => {setCurrentTime(ytPlayerRef.current.getCurrentTime())}, 1000);
+        return () => clearInterval(interval);
+    }, [isPlayerReady]);
+
     function onPlayerStateChange(event) {
         if (event.data == YT.PlayerState.PLAYING) {
             setPlaying(true);
         } else if (event.data == YT.PlayerState.PAUSED || event.data == YT.PlayerState.ENDED){
             setPlaying(false);
         }
+    }
+
+    function formatTime(seconds) {
+        const minutes = Math.floor(seconds / 60);
+        const remainingSeconds = Math.floor(seconds % 60);
+        return `${minutes}:${remainingSeconds < 10 ? '0' : ''}${remainingSeconds}`;
     }
 
     if (videoId === '') {
@@ -66,6 +79,7 @@ function ShowYouTubePlayer({ videoId }) {
             allowFullScreen>
             </iframe>
             {!isPlayerReady ? null : <button className="videoBtn" onClick={handlePlayPause}>{isPlaying ? 'Pause' : 'Play'}</button>}
+            <div>Current video time: {formatTime(currentTime)}</div>
     </div>
   );
 }
