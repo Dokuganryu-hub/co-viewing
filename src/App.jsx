@@ -1,10 +1,34 @@
 import ShowYouTubePlayer from './YouTubePlayer.jsx'
-import {useState} from "react";
+import {useState, useEffect} from "react";
 
 function App() {
 
   const [videoId, setVideoId] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [serverStatus, setServerStatus] = useState('checking'); 
+
+  useEffect(() => {
+    fetch("/api/health")
+      .then(response => {
+        if (response.ok) {
+          return response.json();
+        } else {
+          throw new Error('Health check failed');
+        }
+      })
+      .then (data => {
+          console.log(data)
+          if (data.status === 'ok') {
+            setServerStatus('online');
+          } else {
+            throw new Error('Status not ok');
+          }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        setServerStatus('error');
+      })
+  }, []);
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -35,6 +59,7 @@ function App() {
   return (
     <>
       <section id="player" className="player-section">
+        <p>Server: {serverStatus}</p>
         <p>Enter a YouTube video link:</p>
         <form id="videoForm" onSubmit={handleSubmit}>
           <input type="text" id="videoLink" name="videoLink" />
