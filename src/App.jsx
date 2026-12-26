@@ -30,6 +30,20 @@ function App() {
       })
   }, []);
 
+  useEffect(() => {
+    const ws = new WebSocket('ws://localhost:3001/ws');
+    ws.onopen = (event) => {
+    console.log('Connected');
+    ws.send('Hello Server!');
+    };
+    ws.onmessage = (event) => {
+      console.log('Message from server ', event.data);
+    }
+    return () => {
+    ws.close();
+    }
+  }, []);
+
   function handleSubmit(event) {
     event.preventDefault();
     const submittedLink = new FormData(event.currentTarget).get('videoLink');

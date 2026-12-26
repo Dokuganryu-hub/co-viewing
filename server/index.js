@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import WebSocket, { WebSocketServer } from 'ws';
 
 const hostname = 'localhost';
 const port = 3001;
@@ -15,6 +16,25 @@ const server = createServer((req, res) => {
   }
 });
 
+
+const wss = new WebSocketServer({ server, path: '/ws' });
+
+wss.on('connection', function connection(ws) {
+  console.log('Client connected');
+  ws.on('error', console.error);
+
+  ws.on('message', function message(data) {
+    console.log('received: %s', data);
+    wss.clients.forEach((client) => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(data.toString());
+      }
+    });
+  });
+
+  ws.send('something');
+
+});
 
 server.listen(port, hostname, () => {
   console.log(`Server running at http://${hostname}:${port}/`);
