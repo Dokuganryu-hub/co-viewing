@@ -1,11 +1,12 @@
 import ShowYouTubePlayer from './YouTubePlayer.jsx'
-import {useState, useEffect} from "react";
+import {useState, useEffect, useRef} from "react";
 
 function App() {
 
   const [videoId, setVideoId] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const [serverStatus, setServerStatus] = useState('checking'); 
+  const [serverStatus, setServerStatus] = useState('checking');
+  const socketRef = useRef(null); 
 
   useEffect(() => {
     fetch("/api/health")
@@ -32,15 +33,26 @@ function App() {
 
   useEffect(() => {
     const ws = new WebSocket('ws://localhost:3001/ws');
+    socketRef.current = ws;
     ws.onopen = (event) => {
     console.log('Connected');
-    ws.send('Hello Server!');
     };
     ws.onmessage = (event) => {
-      console.log('Message from server ', event.data);
+      try {
+        const message = JSON.parse(event.data);
+        if (message.type === 'video-change' && message.videoId && typeof message.videoId === 'string') {
+          setVideoId(message.videoId);
+        } else {
+          throw new Error('Invalid message format');
+        }
+        console.log('Message from server:', message);
+      } catch (error) {
+        console.error('Error parsing message:', error);
+      }
     }
     return () => {
     ws.close();
+    socketRef.current = null;
     }
   }, []);
 
@@ -60,6 +72,11 @@ function App() {
       }
       if (!cleanId) {
         throw new Error('Invalid YouTube link');
+      }
+      if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+        socketRef.current.send(JSON.stringify({ type: 'video-change', videoId: cleanId }));
+      } else {
+        throw new Error('WebSocket is not open');
       }
       setVideoId(cleanId);
       setErrorMessage('');
