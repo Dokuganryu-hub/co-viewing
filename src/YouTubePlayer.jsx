@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 
-function ShowYouTubePlayer({ videoId }) {
+function ShowYouTubePlayer({ videoId, onPlaybackAction, playbackCommand }) {
     const [isPlayerReady, setPlayerReady] = useState(false);
     const [isPlaying, setPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
@@ -35,6 +35,15 @@ function ShowYouTubePlayer({ videoId }) {
         return () => clearInterval(interval);
     }, [isPlayerReady]);
 
+    useEffect(() => {
+        if (!isPlayerReady || !playbackCommand || !ytPlayerRef.current) return;
+        if (playbackCommand.videoId !== videoId) return;
+        if (!Number.isFinite(playbackCommand.time) || playbackCommand.time < 0) return;
+        ytPlayerRef.current.seekTo(playbackCommand.time, true);
+        if (playbackCommand.type === 'pause') ytPlayerRef.current.pauseVideo();
+        else if (playbackCommand.type === 'play') ytPlayerRef.current.playVideo();
+    }, [playbackCommand, isPlayerReady, videoId]);
+
     function onPlayerStateChange(event) {
         if (event.data == YT.PlayerState.PLAYING) {
             setPlaying(true);
@@ -56,8 +65,18 @@ function ShowYouTubePlayer({ videoId }) {
     function handlePlayPause() {
         if (ytPlayerRef.current.getPlayerState() == YT.PlayerState.PLAYING) {
             ytPlayerRef.current.pauseVideo();
+            onPlaybackAction({
+                type: 'pause',
+                videoId,
+                time: ytPlayerRef.current.getCurrentTime()
+            });
         } else {
             ytPlayerRef.current.playVideo();
+            onPlaybackAction({
+                type: 'play',
+                videoId,
+                time: ytPlayerRef.current.getCurrentTime()
+            });
         }
     }
 

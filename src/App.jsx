@@ -6,6 +6,7 @@ function App() {
   const [videoId, setVideoId] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [serverStatus, setServerStatus] = useState('checking');
+  const [playbackCommand, setPlaybackCommand] = useState(null);
   const socketRef = useRef(null); 
 
   useEffect(() => {
@@ -42,6 +43,10 @@ function App() {
         const message = JSON.parse(event.data);
         if (message.type === 'video-change' && message.videoId && typeof message.videoId === 'string') {
           setVideoId(message.videoId);
+          setPlaybackCommand(null); 
+        } else if ((message.type === 'play' || message.type === 'pause') && message.videoId !== '' && typeof message.videoId === 'string') {
+          setPlaybackCommand(message);
+          console.log(`Playback action received: ${message.type} for videoId: ${message.videoId}`);
         } else {
           throw new Error('Invalid message format');
         }
@@ -87,6 +92,15 @@ function App() {
     } 
   }
 
+  function handlePlaybackAction(action) {
+    if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+      socketRef.current.send(JSON.stringify(action));
+    } else {
+      setErrorMessage('WebSocket is not open. Cannot send playback action.');
+      return;
+    }
+  }
+
   return (
     <>
       <section id="player" className="player-section">
@@ -97,7 +111,7 @@ function App() {
           <button type="submit">Submit</button>
         </form>
         { errorMessage && <p>{errorMessage}</p> }
-        <ShowYouTubePlayer videoId={videoId} key={videoId} />
+        <ShowYouTubePlayer videoId={videoId} key={videoId} onPlaybackAction={handlePlaybackAction} playbackCommand={playbackCommand} />
       </section>
     </>
   )
