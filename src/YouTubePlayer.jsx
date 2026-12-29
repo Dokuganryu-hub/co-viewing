@@ -39,7 +39,9 @@ function ShowYouTubePlayer({ videoId, onPlaybackAction, playbackCommand }) {
         if (!isPlayerReady || !playbackCommand || !ytPlayerRef.current) return;
         if (playbackCommand.videoId !== videoId) return;
         if (!Number.isFinite(playbackCommand.time) || playbackCommand.time < 0) return;
-        ytPlayerRef.current.seekTo(playbackCommand.time, true);
+        const dif =  (performance.now() - playbackCommand.receivedAt) / 1000;
+        const newTime = playbackCommand.type === 'pause' ? playbackCommand.time : playbackCommand.time + dif;
+        ytPlayerRef.current.seekTo(newTime, true);
         if (playbackCommand.type === 'pause') ytPlayerRef.current.pauseVideo();
         else if (playbackCommand.type === 'play') ytPlayerRef.current.playVideo();
     }, [playbackCommand, isPlayerReady, videoId]);

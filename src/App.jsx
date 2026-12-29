@@ -45,7 +45,7 @@ function App() {
           setVideoId(message.videoId);
           setPlaybackCommand(null); 
         } else if ((message.type === 'play' || message.type === 'pause') && message.videoId !== '' && typeof message.videoId === 'string') {
-          setPlaybackCommand(message);
+          setPlaybackCommand({...message, receivedAt: performance.now()});
           console.log(`Playback action received: ${message.type} for videoId: ${message.videoId}`);
         } else {
           throw new Error('Invalid message format');
