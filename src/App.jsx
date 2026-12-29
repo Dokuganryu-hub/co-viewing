@@ -7,7 +7,7 @@ function App() {
   const [errorMessage, setErrorMessage] = useState('');
   const [serverStatus, setServerStatus] = useState('checking');
   const [playbackCommand, setPlaybackCommand] = useState(null);
-  const socketRef = useRef(null); 
+  const socketRef = useRef(null);
 
   useEffect(() => {
     fetch("/api/health")
@@ -19,7 +19,6 @@ function App() {
         }
       })
       .then (data => {
-          console.log(data)
           if (data.status === 'ok') {
             setServerStatus('online');
           } else {
@@ -35,22 +34,17 @@ function App() {
   useEffect(() => {
     const ws = new WebSocket('ws://localhost:3001/ws');
     socketRef.current = ws;
-    ws.onopen = (event) => {
-    console.log('Connected');
-    };
     ws.onmessage = (event) => {
       try {
         const message = JSON.parse(event.data);
         if (message.type === 'video-change' && message.videoId && typeof message.videoId === 'string') {
           setVideoId(message.videoId);
-          setPlaybackCommand(null); 
+          setPlaybackCommand(null);
         } else if ((message.type === 'play' || message.type === 'pause') && message.videoId !== '' && typeof message.videoId === 'string') {
           setPlaybackCommand({...message, receivedAt: performance.now()});
-          console.log(`Playback action received: ${message.type} for videoId: ${message.videoId}`);
         } else {
           throw new Error('Invalid message format');
         }
-        console.log('Message from server:', message);
       } catch (error) {
         console.error('Error parsing message:', error);
       }

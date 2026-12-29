@@ -39,7 +39,6 @@ wss.on('connection', function connection(ws) {
   };
 
   ws.on('message', function message(data) {
-    console.log('received: %s', data);
     try {
       const message = JSON.parse(data.toString());
       if (message.type === 'video-change') {
@@ -48,7 +47,6 @@ wss.on('connection', function connection(ws) {
         roomState.time = 0;
         roomState.isPlaying = false;
         roomState.updatedAt = Date.now();
-        console.log(`Video changed to: ${roomState.videoId}`);
       } else if (message.type === 'play' || message.type === 'pause') {
         if (typeof message.videoId !== 'string' || message.videoId.trim() === '') throw new Error('Invalid videoId');
         if (message.videoId !== roomState.videoId) throw new Error('Video ID does not match current video');
@@ -57,8 +55,6 @@ wss.on('connection', function connection(ws) {
         roomState.updatedAt = Date.now();
         roomState.isPlaying = message.type === 'play';
       };
-
-      console.log('roomState updated:', roomState);
 
       wss.clients.forEach((client) => {
         if (client.readyState === WebSocket.OPEN) {

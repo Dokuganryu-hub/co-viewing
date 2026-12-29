@@ -16,7 +16,7 @@ function ShowYouTubePlayer({ videoId, onPlaybackAction, playbackCommand }) {
             if(!ytPlayerRef.current && iframeRef.current){
                 ytPlayerRef.current = new YT.Player(iframeRef.current, {
                     events: {
-                        'onReady': (event) => { setPlayerReady(true) },
+                        'onReady': () => { setPlayerReady(true) },
                         'onStateChange': onPlayerStateChange
                     }
                 })
