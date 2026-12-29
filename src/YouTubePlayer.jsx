@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 
-function ShowYouTubePlayer({ videoId }) {
+function ShowYouTubePlayer({ videoId, onPlaybackAction, playbackCommand }) {
     const [isPlayerReady, setPlayerReady] = useState(false);
     const [isPlaying, setPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
@@ -16,7 +16,7 @@ function ShowYouTubePlayer({ videoId }) {
             if(!ytPlayerRef.current && iframeRef.current){
                 ytPlayerRef.current = new YT.Player(iframeRef.current, {
                     events: {
-                        'onReady': (event) => { setPlayerReady(true) },
+                        'onReady': () => { setPlayerReady(true) },
                         'onStateChange': onPlayerStateChange
                     }
                 })
@@ -34,6 +34,17 @@ function ShowYouTubePlayer({ videoId }) {
         const interval = setInterval(() => {setCurrentTime(ytPlayerRef.current.getCurrentTime())}, 1000);
         return () => clearInterval(interval);
     }, [isPlayerReady]);
+
+    useEffect(() => {
+        if (!isPlayerReady || !playbackCommand || !ytPlayerRef.current) return;
+        if (playbackCommand.videoId !== videoId) return;
+        if (!Number.isFinite(playbackCommand.time) || playbackCommand.time < 0) return;
+        const dif =  (performance.now() - playbackCommand.receivedAt) / 1000;
+        const newTime = playbackCommand.type === 'pause' ? playbackCommand.time : playbackCommand.time + dif;
+        ytPlayerRef.current.seekTo(newTime, true);
+        if (playbackCommand.type === 'pause') ytPlayerRef.current.pauseVideo();
+        else if (playbackCommand.type === 'play') ytPlayerRef.current.playVideo();
+    }, [playbackCommand, isPlayerReady, videoId]);
 
     function onPlayerStateChange(event) {
         if (event.data == YT.PlayerState.PLAYING) {
@@ -56,8 +67,18 @@ function ShowYouTubePlayer({ videoId }) {
     function handlePlayPause() {
         if (ytPlayerRef.current.getPlayerState() == YT.PlayerState.PLAYING) {
             ytPlayerRef.current.pauseVideo();
+            onPlaybackAction({
+                type: 'pause',
+                videoId,
+                time: ytPlayerRef.current.getCurrentTime()
+            });
         } else {
             ytPlayerRef.current.playVideo();
+            onPlaybackAction({
+                type: 'play',
+                videoId,
+                time: ytPlayerRef.current.getCurrentTime()
+            });
         }
     }
 
